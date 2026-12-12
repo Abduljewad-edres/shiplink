@@ -1,4 +1,6 @@
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./src/config/db');
@@ -8,13 +10,19 @@ app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (mobile apps, curl, Postman)
     if (!origin) return callback(null, true);
-    // Allow any netlify, vercel, or localhost origin
+    // Allow configured client, Render, Netlify, Vercel, or localhost origins
     const allowed = [
       process.env.CLIENT_URL,
+      process.env.RENDER_EXTERNAL_URL,
       'http://localhost:5173',
       'http://localhost:3000',
     ].filter(Boolean);
-    if (allowed.includes(origin) || origin.endsWith('.netlify.app') || origin.endsWith('.vercel.app')) {
+    if (
+      allowed.includes(origin) ||
+      origin.endsWith('.onrender.com') ||
+      origin.endsWith('.netlify.app') ||
+      origin.endsWith('.vercel.app')
+    ) {
       return callback(null, true);
     }
     return callback(new Error(`CORS blocked: ${origin}`));
@@ -28,7 +36,20 @@ app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/shipments', require('./src/routes/shipments'));
 app.use('/api/driver', require('./src/routes/driver'));
 
-app.get('/', (req, res) => res.json({ message: 'ShipLink API running' }));
+app.get('/api/health', (req, res) => res.json({ message: 'ShipLink API running' }));
+
+const clientDistPath = path.join(__dirname, '../client/dist');
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.get('/{*splat}', (req, res) => {
+    if (req.path.startsWith('/api')) {
+      return res.status(404).json({ message: 'API route not found' });
+    }
+    return res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+} else {
+  app.get('/', (req, res) => res.json({ message: 'ShipLink API running' }));
+}
 
 app.use((err, req, res, next) => {
   console.error(err.message);

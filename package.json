@@ -1,0 +1,10 @@
+{
+  "name": "shiplink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ShipLink unified frontend and backend",
+  "scripts": {
+    "build": "npm install --prefix server && npm install --include=dev --prefix client && npm run build --prefix client",
+    "start": "npm start --prefix server"
+  }
+}
