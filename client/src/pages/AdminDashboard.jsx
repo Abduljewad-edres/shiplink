@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
+import ShipmentInfoModal from '../components/ShipmentInfoModal';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend,
 } from 'recharts';
-import { Package, Truck, Users, DollarSign, AlertCircle, Clock } from 'lucide-react';
+import { Package, Truck, DollarSign, AlertCircle, Clock } from 'lucide-react';
 
 const COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#a855f7', '#64748b'];
 
@@ -21,6 +22,7 @@ const StatCard = ({ icon: Icon, label, value, color }) => (
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [shipments, setShipments] = useState([]);
+  const [selectedShipment, setSelectedShipment] = useState(null);
 
   useEffect(() => {
     api.get('/admin/stats').then(({ data }) => setStats(data));
@@ -84,21 +86,60 @@ const AdminDashboard = () => {
         </div>
         <div className="table-wrapper">
           <table>
-            <thead><tr><th>Tracking #</th><th>Business</th><th>Recipient</th><th>Status</th><th>Fee</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Tracking #</th>
+                <th>Business</th>
+                <th>Sender &amp; Pickup</th>
+                <th>Recipient &amp; Delivery</th>
+                <th>Parcel</th>
+                <th>Status</th>
+                <th>Fee</th>
+                <th></th>
+              </tr>
+            </thead>
             <tbody>
               {shipments.map((s) => (
                 <tr key={s._id}>
-                  <td className="mono">{s.trackingNumber}</td>
-                  <td>{s.business?.businessName}</td>
-                  <td>{s.recipient.name}</td>
+                  <td className="mono">
+                    <Link to={`/shipments/${s._id}`}>{s.trackingNumber}</Link>
+                  </td>
+                  <td>{s.business?.businessName || '—'}</td>
+                  <td>
+                    <div className="cell-stack">
+                      <span>{s.sender?.name || '—'}</span>
+                      <span className="cell-sub">{s.sender?.phone || 'No phone'}</span>
+                      <span className="cell-sub">{s.pickup?.address}, {s.pickup?.city}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="cell-stack">
+                      <span>{s.recipient?.name || '—'}</span>
+                      <span className="cell-sub">{s.recipient?.phone || 'No phone'}</span>
+                      <span className="cell-sub">{s.delivery?.address}, {s.delivery?.city}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="cell-stack">
+                      <span>{s.parcel?.description || '—'}</span>
+                      {s.parcel?.weightKg != null && <span className="cell-sub">{s.parcel.weightKg} kg</span>}
+                    </div>
+                  </td>
                   <td><span className={`badge badge-${statusColor(s.status)}`}>{s.status}</span></td>
                   <td>{s.deliveryFee} {s.currency}</td>
+                  <td>
+                    <button type="button" className="btn-ghost small" onClick={() => setSelectedShipment(s)}>
+                      Details
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      <ShipmentInfoModal shipment={selectedShipment} onClose={() => setSelectedShipment(null)} />
     </div>
   );
 };

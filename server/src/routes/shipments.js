@@ -80,7 +80,7 @@ router.get('/track/:trackingNumber', async (req, res) => {
 // GET /api/shipments/:id — detail
 router.get('/:id', protect, approvedOnly, async (req, res) => {
   const shipment = await Shipment.findById(req.params.id)
-    .populate('business', 'businessName')
+    .populate('business', 'businessName phone address')
     .populate('createdBy', 'name email');
   if (!shipment) return res.status(404).json({ message: 'Shipment not found' });
 

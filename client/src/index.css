@@ -145,6 +145,23 @@ tr:hover td { background: #f8fafc; }
 .detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
 .detail-card h3 { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+.cell-stack { display: flex; flex-direction: column; gap: 2px; min-width: 150px; }
+.cell-sub { color: var(--muted); font-size: 0.78rem; }
+
+/* ── Modal ───────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; z-index: 200;
+}
+.modal-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  width: 100%; max-width: 760px; max-height: 90vh; overflow-y: auto;
+  padding: 24px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  display: flex; flex-direction: column; gap: 16px;
+}
+.modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.modal-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* ── Timeline ────────────────────────────────────────── */
 .timeline-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }

@@ -39,27 +39,40 @@ const ShipmentDetail = () => {
 
       <div className="detail-grid">
         <div className="detail-card">
-          <h3>Sender</h3>
-          <p>{shipment.sender.name}</p>
-          <p className="muted">{shipment.sender.phone}</p>
-          <p className="muted">{shipment.pickup.address}, {shipment.pickup.city}</p>
+          <h3>Sender &amp; Pickup</h3>
+          <p><strong>{shipment.sender?.name || '—'}</strong></p>
+          <p className="muted">Phone: {shipment.sender?.phone || '—'}</p>
+          <p className="muted">City: {shipment.pickup?.city || '—'}</p>
+          <p className="muted">Address: {shipment.pickup?.address || '—'}</p>
         </div>
         <div className="detail-card">
-          <h3>Recipient</h3>
-          <p>{shipment.recipient.name}</p>
-          <p className="muted">{shipment.recipient.phone}</p>
-          <p className="muted">{shipment.delivery.address}, {shipment.delivery.city}</p>
+          <h3>Recipient &amp; Delivery</h3>
+          <p><strong>{shipment.recipient?.name || '—'}</strong></p>
+          <p className="muted">Phone: {shipment.recipient?.phone || '—'}</p>
+          <p className="muted">City: {shipment.delivery?.city || '—'}</p>
+          <p className="muted">Address: {shipment.delivery?.address || '—'}</p>
         </div>
         <div className="detail-card">
           <h3>Parcel</h3>
           <p>{shipment.parcel?.description || '—'}</p>
-          <p className="muted">{shipment.parcel?.weightKg ? `${shipment.parcel.weightKg} kg` : ''}</p>
+          <p className="muted">
+            Weight: {shipment.parcel?.weightKg != null ? `${shipment.parcel.weightKg} kg` : '—'}
+          </p>
         </div>
         <div className="detail-card">
-          <h3>Payment</h3>
-          <p>{shipment.deliveryFee} {shipment.currency}</p>
+          <h3>Payment &amp; Business</h3>
+          <p><strong>{shipment.deliveryFee} {shipment.currency}</strong></p>
           <p className="muted">Paid: {paid} {shipment.currency}</p>
           <p className="muted">Balance: {balance} {shipment.currency}</p>
+          {shipment.business?.businessName && (
+            <p className="muted">Business: {shipment.business.businessName}</p>
+          )}
+          {shipment.business?.phone && (
+            <p className="muted">Biz Phone: {shipment.business.phone}</p>
+          )}
+          {shipment.createdBy?.name && (
+            <p className="muted">Created By: {shipment.createdBy.name} ({shipment.createdBy.email})</p>
+          )}
         </div>
       </div>
 

@@ -137,7 +137,7 @@ router.get('/shipments', async (req, res) => {
   if (status) filter.status = status;
   if (paymentStatus) filter.paymentStatus = paymentStatus;
   const shipments = await Shipment.find(filter)
-    .populate('business', 'businessName')
+    .populate('business', 'businessName phone address')
     .populate('createdBy', 'name email')
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
