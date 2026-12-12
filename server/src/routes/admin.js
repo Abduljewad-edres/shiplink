@@ -13,6 +13,49 @@ const { protect, adminOnly } = require('../middleware/auth');
 const audit = require('../utils/audit');
 
 const VALID_STATUSES = ['Created', 'Picked Up', 'In Transit', 'Out for Delivery', 'Delivered', 'Failed'];
+const TERMINAL_SHIPMENT_STATUSES = ['Delivered', 'Failed'];
+const ACTIVE_ASSIGNMENT_STATUSES = ['Assigned', 'Accepted'];
+
+const completeAssignmentsAndFreeVehicles = async (assignments) => {
+  if (assignments.length === 0) return;
+
+  await Assignment.updateMany(
+    { _id: { $in: assignments.map((a) => a._id) } },
+    { status: 'Completed' }
+  );
+
+  const vehicleIds = [...new Set(assignments.map((a) => a.vehicle.toString()))];
+  await Promise.all(
+    vehicleIds.map(async (vehicleId) => {
+      const stillBusy = await Assignment.exists({
+        vehicle: vehicleId,
+        status: { $in: ACTIVE_ASSIGNMENT_STATUSES },
+      });
+      if (!stillBusy) {
+        await Vehicle.findByIdAndUpdate(vehicleId, { isAvailable: true });
+      }
+    })
+  );
+};
+
+const releaseVehiclesForShipments = async (shipmentIds) => {
+  const activeAssignments = await Assignment.find({
+    shipment: { $in: shipmentIds },
+    status: { $in: ACTIVE_ASSIGNMENT_STATUSES },
+  });
+  await completeAssignmentsAndFreeVehicles(activeAssignments);
+};
+
+const syncCompletedAssignments = async () => {
+  const activeAssignments = await Assignment.find({
+    status: { $in: ACTIVE_ASSIGNMENT_STATUSES },
+  }).populate('shipment', 'status');
+
+  const finishedAssignments = activeAssignments.filter(
+    (a) => !a.shipment || TERMINAL_SHIPMENT_STATUSES.includes(a.shipment.status)
+  );
+  await completeAssignmentsAndFreeVehicles(finishedAssignments);
+};
 
 router.use(protect, adminOnly);
 
@@ -68,6 +111,7 @@ router.patch('/drivers/:id', async (req, res) => {
 
 // ── Vehicles ──────────────────────────────────────────────────
 router.get('/vehicles', async (req, res) => {
+  await syncCompletedAssignments();
   const vehicles = await Vehicle.find();
   res.json(vehicles);
 });
@@ -89,10 +133,12 @@ router.patch('/vehicles/:id', async (req, res) => {
 
 // ── Assignments ───────────────────────────────────────────────
 router.get('/assignments', async (req, res) => {
+  await syncCompletedAssignments();
   const assignments = await Assignment.find()
     .populate('shipment', 'trackingNumber status recipient delivery')
     .populate({ path: 'driver', populate: { path: 'user', select: 'name' } })
-    .populate('vehicle', 'registrationNumber type');
+    .populate('vehicle', 'registrationNumber type')
+    .sort({ createdAt: -1 });
   res.json(assignments);
 });
 
@@ -118,8 +164,20 @@ router.post('/assignments', async (req, res) => {
   if (!shipmentId || !driverId || !vehicleId)
     return res.status(400).json({ message: 'shipmentId, driverId, vehicleId required' });
 
-  const existing = await Assignment.findOne({ shipment: shipmentId, status: { $in: ['Assigned', 'Accepted'] } });
+  await syncCompletedAssignments();
+
+  const shipment = await Shipment.findById(shipmentId);
+  if (!shipment) return res.status(404).json({ message: 'Shipment not found' });
+  if (TERMINAL_SHIPMENT_STATUSES.includes(shipment.status))
+    return res.status(400).json({ message: `Cannot assign a ${shipment.status} shipment` });
+
+  const existing = await Assignment.findOne({ shipment: shipmentId, status: { $in: ACTIVE_ASSIGNMENT_STATUSES } });
   if (existing) return res.status(409).json({ message: 'Shipment already assigned' });
+
+  const vehicle = await Vehicle.findById(vehicleId);
+  if (!vehicle) return res.status(404).json({ message: 'Vehicle not found' });
+  if (!vehicle.isAvailable)
+    return res.status(409).json({ message: 'Vehicle is currently assigned to another active shipment' });
 
   const assignment = await Assignment.create({
     shipment: shipmentId, driver: driverId, vehicle: vehicleId,
@@ -157,6 +215,10 @@ router.patch('/shipments/:id/status', async (req, res) => {
   const previousStatus = shipment.status;
   shipment.status = status;
   await shipment.save();
+
+  if (TERMINAL_SHIPMENT_STATUSES.includes(status)) {
+    await releaseVehiclesForShipments([shipment._id]);
+  }
 
   await ShipmentEvent.create({ shipment: shipment._id, previousStatus, status, note: note || '', updatedBy: req.user._id });
   await audit(req.user._id, 'UPDATE_STATUS', 'Shipment', shipment._id, `${previousStatus} → ${status}`);

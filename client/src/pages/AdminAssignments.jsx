@@ -49,6 +49,10 @@ const AdminAssignments = () => {
   };
 
   const aColor = (s) => ({ Assigned: 'blue', Accepted: 'yellow', Completed: 'green', Cancelled: 'red' }[s] || 'blue');
+  const sColor = (s) => ({
+    Created: 'blue', 'Picked Up': 'yellow', 'In Transit': 'orange',
+    'Out for Delivery': 'purple', Delivered: 'green', Failed: 'red',
+  }[s] || 'blue');
 
   return (
     <div className="page">
@@ -82,7 +86,7 @@ const AdminAssignments = () => {
             </select>
             <label>Vehicle (available only)</label>
             <select required value={form.vehicleId} onChange={set('vehicleId')}>
-              <option value="">— Select vehicle —</option>
+              <option value="">{vehicles.length === 0 ? '— No available vehicles —' : '— Select vehicle —'}</option>
               {vehicles.map((v) => (
                 <option key={v._id} value={v._id}>{v.registrationNumber} ({v.type})</option>
               ))}
@@ -103,16 +107,21 @@ const AdminAssignments = () => {
         <div className="table-wrapper">
           <table>
             <thead>
-              <tr><th>Tracking #</th><th>Driver</th><th>Vehicle</th><th>Status</th><th>Date</th></tr>
+              <tr><th>Tracking #</th><th>Driver</th><th>Vehicle</th><th>Shipment Status</th><th>Assignment</th><th>Date</th></tr>
             </thead>
             <tbody>
               {assignments.length === 0 ? (
-                <tr><td colSpan={5} style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>No assignments yet</td></tr>
+                <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>No assignments yet</td></tr>
               ) : assignments.map((a) => (
                 <tr key={a._id}>
-                  <td className="mono">{a.shipment?.trackingNumber}</td>
-                  <td>{a.driver?.user?.name}</td>
-                  <td>{a.vehicle?.registrationNumber}</td>
+                  <td className="mono">{a.shipment?.trackingNumber || '—'}</td>
+                  <td>{a.driver?.user?.name || '—'}</td>
+                  <td>{a.vehicle?.registrationNumber || '—'}</td>
+                  <td>
+                    {a.shipment?.status ? (
+                      <span className={`badge badge-${sColor(a.shipment.status)}`}>{a.shipment.status}</span>
+                    ) : '—'}
+                  </td>
                   <td><span className={`badge badge-${aColor(a.status)}`}>{a.status}</span></td>
                   <td>{new Date(a.createdAt).toLocaleDateString()}</td>
                 </tr>
