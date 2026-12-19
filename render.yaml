@@ -1,9 +1,10 @@
 services:
   - type: web
-    name: shiplink
+    name: shiplink-api
     runtime: node
     plan: free
-    buildCommand: npm run build
+    rootDir: server
+    buildCommand: npm install
     startCommand: npm start
     envVars:
       - key: NODE_ENV
@@ -12,3 +13,19 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: CLIENT_URL
+        sync: false
+
+  - type: web
+    name: shiplink-client
+    runtime: static
+    rootDir: client
+    buildCommand: npm install --include=dev && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false

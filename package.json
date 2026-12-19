@@ -2,9 +2,14 @@
   "name": "shiplink",
   "version": "1.0.0",
   "private": true,
-  "description": "ShipLink unified frontend and backend",
+  "description": "ShipLink split frontend and backend",
   "scripts": {
-    "build": "npm install --prefix server && npm install --include=dev --prefix client && npm run build --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build:server": "npm install --prefix server",
+    "build:client": "npm install --include=dev --prefix client && npm run build --prefix client",
+    "start:server": "npm start --prefix server",
+    "build": "npm install --prefix server",
     "start": "npm start --prefix server"
   }
 }
